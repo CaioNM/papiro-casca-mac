@@ -12,7 +12,6 @@ $sha = '54bb500e2da7a8de02fcae0f331d1cac6e6d7173b4281042ff9c528ba3159aaa'
 if (-not (Test-Path (Join-Path $Casca 'Contents/MacOS/Papiro'))) { throw "Casca invalida: $Casca" }
 if (-not (Test-Path (Join-Path $Web 'index.html'))) { throw "Pasta de telas sem index.html: $Web" }
 if ((Test-Path $Saida) -and (Get-ChildItem $Saida -Force)) { throw "A pasta de saida nao esta vazia: $Saida" }
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js nao encontrado.' }
 
 $cache = Join-Path $env:LOCALAPPDATA "Papiro\rcodesign-$versao"
 $exe = Join-Path $cache "apple-codesign-$versao-x86_64-pc-windows-msvc\rcodesign.exe"
@@ -34,5 +33,4 @@ Copy-Item $Web $destino -Recurse
 
 & $exe sign $app
 if ($LASTEXITCODE -ne 0) { throw 'Falha na assinatura.' }
-node (Join-Path $PSScriptRoot '../tools/zip-app.js') $app (Join-Path $Saida 'Papiro-mac.zip')
-if ($LASTEXITCODE -ne 0) { throw 'Falha ao compactar.' }
+& (Join-Path $PSScriptRoot 'zip-app.ps1') -App $app -Zip (Join-Path $Saida 'Papiro-mac.zip')
