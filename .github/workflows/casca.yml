@@ -1,0 +1,64 @@
+name: casca
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar (Apple Silicon e Intel)
+        run: swift build -c release --arch arm64 --arch x86_64
+      - name: Montar Papiro.app
+        run: |
+          mkdir -p dist/Papiro.app/Contents/MacOS
+          cp "$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/Papiro" dist/Papiro.app/Contents/MacOS/Papiro
+          cp Resources/Info.plist dist/Papiro.app/Contents/Info.plist
+          lipo -info dist/Papiro.app/Contents/MacOS/Papiro
+      - uses: actions/upload-artifact@v4
+        with: { name: casca, path: dist }
+
+  assinar-no-windows:
+    needs: compilar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: casca, path: casca }
+      - name: Inserir telas de teste, assinar e compactar
+        shell: powershell
+        run: ./windows/montar-mac.ps1 -Casca casca/Papiro.app -Web teste-web -Saida saida
+      - uses: actions/upload-artifact@v4
+        with: { name: app-teste, path: saida/Papiro-mac.zip }
+
+  conferir-no-mac:
+    needs: assinar-no-windows
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app-teste, path: baixado }
+      - name: Extrair e conferir a assinatura
+        run: |
+          mkdir instalado && ditto -x -k baixado/Papiro-mac.zip instalado
+          test -x instalado/Papiro.app/Contents/MacOS/Papiro
+          codesign --verify --deep --strict --verbose=2 instalado/Papiro.app
+      - name: Abrir duas vezes e fotografar
+        run: |
+          mkdir evidencias
+          for n in 1 2; do
+            open -n --env PAPIRO_SELFTEST="$PWD/evidencias/teste$n.json" instalado/Papiro.app
+            for i in $(seq 1 60); do [ -f evidencias/teste$n.json ] && break; sleep 1; done
+            test -f evidencias/teste$n.json
+            sleep 3
+            screencapture -x evidencias/tela$n.png || true
+            for i in $(seq 1 30); do pgrep -x Papiro >/dev/null || break; sleep 1; done
+          done
+          python3 tools/conferir.py evidencias/teste1.json evidencias/teste2.json
+      - name: Registrar a reação do Gatekeeper
+        if: always()
+        run: spctl --assess --type execute -vv instalado/Papiro.app || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidencias, path: evidencias, if-no-files-found: ignore }
