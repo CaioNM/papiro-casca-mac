@@ -29,6 +29,12 @@ jobs:
       - name: Inserir telas de teste, assinar e compactar
         shell: powershell
         run: ./windows/montar-mac.ps1 -Casca casca/Papiro.app -Web teste-web -Saida saida
+      - name: Conferir o montador usado em casa
+        shell: powershell
+        run: |
+          Compress-Archive -Path casca/Papiro.app -DestinationPath casca.zip
+          ./windows/montar-kit.ps1 -Zip casca.zip -Web teste-web
+          if (-not (Get-ChildItem saida-*/Papiro-mac.zip)) { exit 1 }
       - uses: actions/upload-artifact@v4
         with: { name: app-teste, path: saida/Papiro-mac.zip }
 

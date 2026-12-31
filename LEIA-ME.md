@@ -11,3 +11,9 @@ A cada envio, o GitHub Actions:
 Resultado: aba **Actions** do repositório. A foto da tela fica em `evidencias`.
 
 Esse teste não substitui um Mac real: ele não reproduz o bloqueio de primeiro uso ("Abrir Mesmo Assim").
+
+## Montar no seu Windows
+
+1. Em **Actions**, abra a execução mais recente que passou e baixe o artefato `casca`.
+2. Deixe o `casca.zip` na pasta Downloads.
+3. No kit de montagem, dê dois cliques em `MONTAR.cmd`. Precisa do Node.js.
