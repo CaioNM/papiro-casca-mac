@@ -5,7 +5,7 @@ permissions:
 
 jobs:
   compilar:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - name: Compilar (Apple Silicon e Intel)
@@ -34,7 +34,7 @@ jobs:
 
   conferir-no-mac:
     needs: assinar-no-windows
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
