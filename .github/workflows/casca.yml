@@ -31,6 +31,7 @@ jobs:
         run: ./windows/montar-mac.ps1 -Casca casca/Papiro.app -Web teste-web -Saida saida
       - name: Conferir o montador usado em casa
         shell: powershell
+        env: { PAPIRO_FORCAR_VC: '1' }
         run: |
           Compress-Archive -Path casca/Papiro.app -DestinationPath casca.zip
           ./windows/montar-kit.ps1 -Zip casca.zip -Web teste-web

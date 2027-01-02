@@ -18,9 +18,25 @@ $exe = Join-Path $cache "apple-codesign-$versao-x86_64-pc-windows-msvc\rcodesign
 if (-not (Test-Path $exe)) {
   New-Item -ItemType Directory -Force $cache | Out-Null
   $zip = Join-Path $cache 'rcodesign.zip'
-  Invoke-WebRequest "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$versao/apple-codesign-$versao-x86_64-pc-windows-msvc.zip" -OutFile $zip
+  Invoke-WebRequest -UseBasicParsing "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$versao/apple-codesign-$versao-x86_64-pc-windows-msvc.zip" -OutFile $zip
   if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha) { Remove-Item $zip; throw 'O rcodesign baixado nao confere com o hash esperado.' }
   Expand-Archive $zip $cache -Force
+}
+
+# O rcodesign precisa do VCRUNTIME140.dll. Se o Windows nao tiver, copia para a pasta dele (sem instalar).
+$local = Join-Path (Split-Path $exe) 'vcruntime140.dll'
+$sistema = Join-Path $env:SystemRoot 'System32\vcruntime140.dll'
+if (-not (Test-Path $local) -and ($env:PAPIRO_FORCAR_VC -or -not (Test-Path $sistema))) {
+  $py = Join-Path $cache 'python-embed.zip'
+  $tmp = Join-Path $cache 'python-embed'
+  Invoke-WebRequest 'https://www.python.org/ftp/python/3.13.1/python-3.13.1-embed-amd64.zip' -OutFile $py -UseBasicParsing
+  Expand-Archive $py $tmp -Force
+  $dll = Join-Path $tmp 'vcruntime140.dll'
+  $assinatura = Get-AuthenticodeSignature $dll
+  if ($assinatura.Status -ne 'Valid' -or $assinatura.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+    throw 'O vcruntime140.dll baixado nao tem assinatura valida da Microsoft.'
+  }
+  Copy-Item $dll $local
 }
 
 New-Item -ItemType Directory -Force $Saida | Out-Null
@@ -32,5 +48,5 @@ New-Item -ItemType Directory -Force (Split-Path $destino) | Out-Null
 Copy-Item $Web $destino -Recurse
 
 & $exe sign $app
-if ($LASTEXITCODE -ne 0) { throw 'Falha na assinatura.' }
+if ($LASTEXITCODE -ne 0) { throw "Falha na assinatura (codigo $LASTEXITCODE)." }
 & (Join-Path $PSScriptRoot 'zip-app.ps1') -App $app -Zip (Join-Path $Saida 'Papiro-mac.zip')
