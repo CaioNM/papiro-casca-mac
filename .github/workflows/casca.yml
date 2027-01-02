@@ -63,6 +63,11 @@ jobs:
             for i in $(seq 1 30); do pgrep -x Papiro >/dev/null || break; sleep 1; done
           done
           python3 tools/conferir.py evidencias/teste1.json evidencias/teste2.json
+      - name: Listar o que o aplicativo grava no Mac
+        if: always()
+        run: |
+          sleep 5
+          find "$HOME/Library" "$(getconf DARWIN_USER_CACHE_DIR)" "$(getconf DARWIN_USER_TEMP_DIR)" -maxdepth 4 \( -iname '*papiro*' \) -print 2>/dev/null | sed 's/^/RASTRO /' || true
       - name: Registrar a reação do Gatekeeper
         if: always()
         run: spctl --assess --type execute -vv instalado/Papiro.app || true
